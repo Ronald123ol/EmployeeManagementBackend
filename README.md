@@ -1,71 +1,54 @@
-# Sistema de Gestión de Empleados — República Dominicana 🇩🇴
+# EmployeeManagement RD — Backend API 🇩🇴
 
-API RESTful académica desarrollada en **.NET 10** aplicando **Clean Architecture**, **CQRS (MediatR)**, **FluentValidation**, **Repository + Unit of Work**, **Entity Framework Core con SQL Server** y **Swagger UI**.
+Este proyecto es el **backend (servidor y motor lógico)** de un sistema de **Gestión de Empleados y Nómina adaptado a la República Dominicana**. Se encarga de recibir las solicitudes de la aplicación web, validar que los datos sean correctos, aplicar las leyes laborales dominicanas y guardar la información de forma segura en una base de datos.
 
 ---
 
-## Estructura de Proyectos y Carpetas (Clean Architecture)
+## ¿Qué hace exactamente?
+
+1. **Organiza empleados y departamentos:** Permite registrar, buscar, filtrar y actualizar el personal de una empresa junto con su departamento, cargo, tipo de contrato, provincia y estado laboral (*Activo, En Vacaciones, En Licencia o Desvinculado*).
+2. **Valida documentos reales del país:** Comprueba automáticamente que la **Cédula Dominicana** de 11 dígitos sea auténtica (usando la fórmula oficial de validación de la JCE) y que los teléfonos tengan formato local (`809`, `829`, `849`).
+3. **Calcula la nómina y los descuentos de ley:** A partir del salario bruto mensual en pesos (`RD$`), calcula al instante:
+   - **TSS (Seguridad Social):** Aporte de pensión (**AFP 2.87%**) y seguro médico (**SFS 3.04%**), respetando los topes salariales vigentes.
+   - **ISR (Impuesto Sobre la Renta — DGII):** Calcula si el salario está exento o cuánto debe pagar según los tramos anuales (`15%`, `20%` o `25%`).
+   - **Salario Neto y Doble Sueldo:** Determina el monto final que recibe el empleado y la provisión mensual de **Regalía Pascual** (`1/12`).
+4. **Entrega métricas para reportes:** Resume cuántos empleados activos hay y cuánto gasta la empresa por departamento y por provincia, conservando el historial mediante borrado seguro (*soft delete*).
+
+---
+
+## ¿Con qué está construido?
+
+- **.NET 10 (C#) & ASP.NET Core Web API** para exponer servicios RESTful rápidos y documentados con **Swagger UI**.
+- **Clean Architecture + CQRS (MediatR)** para mantener las reglas de negocio ordenadas y separadas de la base de datos.
+- **Entity Framework Core + SQL Server** para guardar y consultar la información.
+- **FluentValidation & xUnit** para validar datos de entrada y verificar los cálculos con pruebas automáticas.
+
+### Estructura general
 
 ```text
 EmployeeManagement.sln
 ├── src/
-│   ├── Core/
-│   │   ├── Application/               # [C#] Proyecto Application
-│   │   │   ├── Behaviors/             # ValidationBehavior (Pipeline MediatR)
-│   │   │   ├── DTOs/                  # DTOs de Departments y Employees
-│   │   │   ├── Exceptions/            # ValidationAppException
-│   │   │   ├── Features/              # Casos de uso CQRS (Commands y Queries por carpeta)
-│   │   │   ├── Interfaces/            # IRepository, IEmployeeRepository, IDepartmentRepository, IUnitOfWork
-│   │   │   ├── Parameters/            # EmployeeFilterParameters
-│   │   │   ├── Wrappers/              # PagedResult
-│   │   │   └── DependencyInjection.cs
-│   │   └── Domain/                    # [C#] Proyecto Domain
-│   │       ├── Common/                # BaseEntity, AuditableEntity, Result, Error
-│   │       ├── Entities/              # Employee, Department
-│   │       ├── Enums/                 # DominicanProvince (32), ContractType, EmployeeStatus
-│   │       ├── Services/              # DominicanPayrollCalculator, DominicanPayrollRates
-│   │       └── ValueObjects/          # DominicanId (algoritmo módulo 10 JCE)
-│   ├── Infrastructure/
-│   │   └── Infrastructure/            # [C#] Proyecto Infrastructure
-│   │       ├── Configurations/        # Fluent API (EmployeeConfiguration, DepartmentConfiguration)
-│   │       ├── Contexts/              # ApplicationDbContext
-│   │       ├── Interceptors/          # AuditableEntityInterceptor
-│   │       ├── Migrations/            # Migraciones EF Core SQL Server
-│   │       ├── Repositories/          # GenericRepository, EmployeeRepository, DepartmentRepository, UnitOfWork
-│   │       ├── Seeds/                 # DatabaseSeeder (departamentos y empleados RD)
-│   │       └── DependencyInjection.cs
-│   └── Presentation/
-│       └── Api/                       # [C#] Proyecto Api
-│           ├── Contracts/             # Request records de entrada
-│           ├── Controllers/           # DepartmentsController, EmployeesController, PayrollController
-│           ├── Extensions/            # ResultExtensions (ProblemDetails)
-│           ├── Middlewares/           # GlobalExceptionHandler
-│           └── Program.cs
-└── tests/
-    └── UnitTests/                     # [C#] Proyecto UnitTests (xUnit + NSubstitute)
-        ├── Application/
-        └── Domain/
+│   ├── Core/Domain/              # Entidades, validación de Cédula y calculadora TSS / ISR
+│   ├── Core/Application/         # Casos de uso (crear, buscar, simular nómina, estadísticas)
+│   ├── Infrastructure/           # Conexión a SQL Server, migraciones y datos de ejemplo
+│   └── Presentation/Api/         # Endpoints HTTP (/api/employees, /api/departments, /api/payroll)
+└── tests/UnitTests/              # Pruebas unitarias del sistema
 ```
 
 ---
 
-## Cómo Ejecutar el Proyecto
+## Cómo probarlo localmente
 
-1. **Compilar la solución**:
-   ```powershell
-   dotnet build EmployeeManagement.sln
-   ```
-
-2. **Ejecutar las pruebas unitarias**:
-   ```powershell
-   dotnet test EmployeeManagement.sln
-   ```
-
-3. **Iniciar la API**:
+1. **Iniciar el servidor:**
    ```powershell
    dotnet run --project src/Presentation/Api
    ```
-   > En entorno `Development`, la API aplica automáticamente las migraciones sobre `(localdb)\MSSQLLocalDB` (`EmployeeManagementRD`) e inserta **5 departamentos y 8 empleados dominicanos de ejemplo**.
+   > Al arrancar en modo desarrollo, crea automáticamente la base de datos local en SQL Server (`EmployeeManagementRD`) y carga **5 departamentos y 8 empleados dominicanos de prueba**.
 
-4. **Abrir Swagger UI**:
-   - Navega a `http://localhost:5227/swagger`.
+2. **Explorar la API en el navegador:**
+   - Abre `http://localhost:5227/swagger` para ver y probar todas las funciones desde una interfaz interactiva.
+
+3. **Ejecutar las pruebas automáticas (opcional):**
+   ```powershell
+   dotnet test EmployeeManagement.sln
+   ```
