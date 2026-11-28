@@ -1,0 +1,49 @@
+@baseUrl = http://localhost:5227
+
+### 1. Listar todos los departamentos
+GET {{baseUrl}}/api/departments
+Accept: application/json
+
+### 2. Crear un nuevo departamento
+POST {{baseUrl}}/api/departments
+Content-Type: application/json
+
+{
+  "code": "LEGAL",
+  "name": "Consultoría Jurídica",
+  "description": "Contratos laborales, cumplimiento Código de Trabajo RD y asesoría corporativa"
+}
+
+### 3. Listar empleados paginados y filtrados (ej. Distrito Nacional)
+GET {{baseUrl}}/api/employees?province=DistritoNacional&pageNumber=1&pageSize=10
+Accept: application/json
+
+### 4. Obtener estadísticas ejecutivas (por departamento y provincia RD)
+GET {{baseUrl}}/api/employees/statistics
+Accept: application/json
+
+### 5. Simular nómina mensual RD (AFP 2.87%, SFS 3.04%, ISR DGII)
+GET {{baseUrl}}/api/payroll/simulate?monthlyGrossSalary=85000
+Accept: application/json
+
+### 6. Consultar tasas vigentes TSS y escala ISR DGII
+GET {{baseUrl}}/api/payroll/rates
+Accept: application/json
+
+### 7. Crear un empleado con cédula dominicana válida
+POST {{baseUrl}}/api/employees
+Content-Type: application/json
+
+{
+  "firstName": "Rosa María",
+  "lastName": "Almonte Guzmán",
+  "dominicanId": "001-0000001-7",
+  "email": "rosa.almonte@empresa.com.do",
+  "phoneNumber": "809-555-2040",
+  "position": "Abogada Laboralista",
+  "departmentId": "00000000-0000-0000-0000-000000000000",
+  "monthlyGrossSalary": 95000,
+  "contractType": "Indefinite",
+  "province": "DistritoNacional",
+  "hireDate": "2026-02-01"
+}
