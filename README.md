@@ -27,6 +27,8 @@ Este proyecto es el **backend (servidor y motor lógico)** de un sistema de **Ge
 
 ```text
 EmployeeManagement.sln
+├── database/
+│   └── EmployeeManagementRD.sql  # Script SQL Server listo para ejecutar (tablas + datos semilla)
 ├── src/
 │   ├── Core/Domain/              # Entidades, validación de Cédula y calculadora TSS / ISR
 │   ├── Core/Application/         # Casos de uso (crear, buscar, simular nómina, estadísticas)
