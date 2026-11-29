@@ -18,11 +18,14 @@ builder.Services
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
+string[] configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+string[] allowedOrigins = ["http://localhost:4200", "https://localhost:4200", .. configuredOrigins];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:4200", "https://localhost:4200")
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -53,7 +56,10 @@ app.UseSwaggerUI(options =>
     options.DocumentTitle = "Gestión de Empleados RD - Swagger UI";
 });
 
-if (app.Environment.IsDevelopment())
+bool autoMigrateAndSeed = app.Environment.IsDevelopment()
+    || builder.Configuration.GetValue<bool>("Database:AutoMigrateAndSeed");
+
+if (autoMigrateAndSeed)
 {
     using IServiceScope scope = app.Services.CreateScope();
     ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

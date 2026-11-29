@@ -10,16 +10,44 @@ public static class DatabaseSeeder
 {
     public static async Task InitialiseAsync(ApplicationDbContext context, ILogger logger)
     {
-        try
-        {
-            await context.Database.MigrateAsync();
+        const int maxAttempts = 6;
 
-            if (await context.Departments.AnyAsync())
+        for (int attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
             {
+                await context.Database.MigrateAsync();
+
+                if (await context.Departments.AnyAsync())
+                {
+                    return;
+                }
+
+                await SeedSampleDataAsync(context, logger);
                 return;
             }
+            catch (Exception ex) when (attempt < maxAttempts)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Intento {Attempt}/{MaxAttempts}: esperando disponibilidad de SQL Server para aplicar migraciones...",
+                    attempt,
+                    maxAttempts);
 
-            Department itDept = Department.Create("TI", "Tecnología de la Información", "Desarrollo de software, infraestructura y ciberseguridad").Value;
+                await Task.Delay(TimeSpan.FromSeconds(3));
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "No fue posible aplicar migraciones o insertar datos semilla automáticamente al iniciar. Verifique que SQL Server esté disponible.");
+            }
+        }
+    }
+
+    private static async Task SeedSampleDataAsync(ApplicationDbContext context, ILogger logger)
+    {
+        Department itDept = Department.Create("TI", "Tecnología de la Información", "Desarrollo de software, infraestructura y ciberseguridad").Value;
             Department hrDept = Department.Create("RRHH", "Gestión Humana", "Reclutamiento, nómina TSS y bienestar laboral").Value;
             Department finDept = Department.Create("FIN", "Finanzas y Contabilidad", "Contabilidad general, reportes DGII y presupuesto").Value;
             Department opsDept = Department.Create("OPS", "Operaciones y Logística", "Cadena de suministro y operaciones nacionales").Value;
@@ -138,16 +166,9 @@ public static class DatabaseSeeder
             await context.Employees.AddRangeAsync(employees);
             await context.SaveChangesAsync();
 
-            logger.LogInformation(
-                "Base de datos inicializada exitosamente con {DepartmentCount} departamentos y {EmployeeCount} empleados de ejemplo.",
-                departments.Length,
-                employees.Length);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(
-                ex,
-                "No fue posible aplicar migraciones o insertar datos semilla automáticamente al iniciar. Verifique que SQL Server LocalDB esté disponible.");
-        }
+        logger.LogInformation(
+            "Base de datos inicializada exitosamente con {DepartmentCount} departamentos y {EmployeeCount} empleados de ejemplo.",
+            departments.Length,
+            employees.Length);
     }
 }

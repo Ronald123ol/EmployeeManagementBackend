@@ -39,7 +39,21 @@ EmployeeManagement.sln
 
 ---
 
-## Cómo probarlo localmente
+## Cómo ejecutarlo con Docker (Todo incluido: BD + Backend + Frontend) 🐳
+
+Si tienes **Docker Desktop** abierto, puedes levantar la Base de Datos SQL Server, el Backend y la aplicación web Angular al mismo tiempo con un solo comando:
+
+```powershell
+docker compose up -d
+```
+
+- **Aplicación Web:** `http://localhost:4200`
+- **Swagger UI (API):** `http://localhost:5227/swagger`
+- **SQL Server (opcional):** `localhost,14333` (`sa` / `Empl0yeeMgmt_RD2026!`)
+
+---
+
+## Cómo probar solo el Backend localmente (sin Docker)
 
 1. **Iniciar el servidor:**
    ```powershell
